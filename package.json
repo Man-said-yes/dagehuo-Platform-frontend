@@ -1,0 +1,10 @@
+{
+  "name": "搭个伙小程序",
+  "private": true,
+  "version": "1.0.0",
+  "dependencies": {
+    "@dcloudio/uni-ui": "^1.5.11",
+    "pinia": "2.1.7",
+    "vue": "^3.2.45"
+  }
+}

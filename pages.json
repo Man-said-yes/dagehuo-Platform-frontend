@@ -1,0 +1,176 @@
+{
+	 "easycom": {
+	    "autoscan": true,
+	    "custom": {
+	      "^uni-(.*)": "@dcloudio/uni-ui/lib/uni-$1/uni-$1.vue"
+	    }
+	  },
+	"pages": [
+		{
+			"path": "pages/home/home",
+			"style": {
+				"navigationBarTitleText": "搭个伙",
+				"enablePullDownRefresh": true
+			}
+		},
+		{
+			"path": "pages/publish/publish",
+			"style": {
+				"navigationBarTitleText": "发布活动"
+			}
+		},
+		{
+			"path": "pages/messages/messages",
+			"style": {
+				"navigationBarTitleText": "消息中心"
+			}
+		},
+		{
+			"path": "pages/profile/profile",
+			"style": {
+				"navigationBarTitleText": "个人中心"
+			}
+		},
+		{
+			"path": "pages/activity-detail/activity-detail",
+			"style": {
+				"navigationBarTitleText": "活动详情"
+			}
+		},
+		{
+			"path": "pages/chat-room/chat-room",
+			"style": {
+				"navigationBarTitleText": "聊天室"
+			}
+		},
+		{
+			"path": "pages/group-manage/group-manage",
+			"style": {
+				"navigationBarTitleText": "群聊管理"
+			}
+		},
+		{
+			"path": "pages/activity-records/activity-records",
+			"style": {
+				"navigationBarTitleText": "活动记录"
+			}
+		},
+		{
+			"path": "pages/credit-evaluation/credit-evaluation",
+			"style": {
+				"navigationBarTitleText": "评价队友"
+			}
+		},
+		{
+			"path": "pages/report/report",
+			"style": {
+				"navigationBarTitleText": "举报"
+			}
+		},
+		{
+			"path": "pages/settings/settings",
+			"style": {
+				"navigationBarTitleText": "设置"
+			}
+		},
+		{
+			"path": "pages/profile-edit/profile-edit",
+			"style": {
+				"navigationBarTitleText": "修改资料"
+			}
+		},
+		{
+			"path": "pages/credit-history/credit-history",
+			"style": {
+				"navigationBarTitleText": "信用记录"
+			}
+		},
+		{
+			"path": "pages/search-results/search-results",
+			"style": {
+				"navigationBarTitleText": "搜索结果"
+			}
+		},
+		{
+			"path": "pages/my-data/my-data",
+			"style": {
+				"navigationBarTitleText": "我的数据"
+			}
+		},
+		{
+			"path": "pages/user-detail/user-detail",
+			"style": {
+				"navigationBarTitleText": "用户详情"
+			}
+		},
+		{
+			"path": "pages/about/agreement",
+			"style": {
+				"navigationBarTitleText": "用户协议"
+			}
+		},
+		{
+			"path": "pages/about/privacy",
+			"style": {
+				"navigationBarTitleText": "隐私政策"
+			}
+		},
+		{
+			"path": "pages/about/about",
+			"style": {
+				"navigationBarTitleText": "关于搭个伙"
+			}
+		},
+		{
+			"path": "pages/message/notification-list",
+			"style": {
+				"navigationBarTitleText": "系统通知"
+			}
+		},
+		{
+			"path": "pages/evaluation-center/evaluation-center",
+			"style": {
+				"navigationBarTitleText": "评价中心"
+			}
+		}
+	],
+	"globalStyle": {
+		"navigationBarTextStyle": "black",
+		"navigationBarTitleText": "搭个伙",
+		"navigationBarBackgroundColor": "#FFFFFF",
+		"backgroundColor": "#F8F8F8",
+		"navigationStyle": "custom"
+	},
+	"tabBar": {
+		"color": "#7A7E83",
+		"selectedColor": "#007AFF",
+		"borderStyle": "black",
+		"backgroundColor": "#ffffff",
+		"list": [
+			{
+				"pagePath": "pages/home/home",
+				"text": "首页",
+				"iconPath": "/static/tab-home.png",
+				"selectedIconPath": "/static/tab-home-active.png"
+			},
+			{
+				"pagePath": "pages/publish/publish",
+				"text": "发布",
+				"iconPath": "/static/tab-publish.png",
+				"selectedIconPath": "/static/tab-publish-active.png"
+			},
+			{
+				"pagePath": "pages/messages/messages",
+				"text": "消息",
+				"iconPath": "/static/tab-message.png",
+				"selectedIconPath": "/static/tab-message-active.png"
+			},
+			{
+				"pagePath": "pages/profile/profile",
+				"text": "我的",
+				"iconPath": "/static/tab-profile.png",
+				"selectedIconPath": "/static/tab-profile-active.png"
+			}
+		]
+	}
+}
