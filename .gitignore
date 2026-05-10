@@ -31,3 +31,6 @@ pnpm-lock.yaml
 # HBuilder X
 .project
 .svn/
+
+# Backend project
+dagehuo-Platform-backend/

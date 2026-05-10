@@ -7,6 +7,8 @@ class WebSocketManager {
     this.socketTask = null;
     this.isSocketConnected = false;
     this.isConnecting = false;
+    this.isReconnecting = false;
+    this.connectionId = 0;
     this.heartbeatTimer = null;
     this.reconnectTimer = null;
     this.reconnectAttempts = 0;
@@ -18,7 +20,12 @@ class WebSocketManager {
   }
 
   connect() {
-    if (this.socketTask || this.isConnecting) return;
+    if (this.isConnecting) return;
+
+    // 清理旧的 socketTask（如果存在）
+    if (this.socketTask) {
+      this._cleanupSocketTask();
+    }
 
     const authStore = useAuthStore();
     const token = authStore.token;
@@ -29,22 +36,26 @@ class WebSocketManager {
     }
 
     this.isConnecting = true;
+    this.connectionId++;
+    const currentConnId = this.connectionId;
+
     const wsUrl = `ws://81.71.119.69:8080/ws/chat?token=${token}`;
+    // const wsUrl = `wss://api.zyanghub.cn/ws/chat?token=${token}`;
 
     this.socketTask = uni.connectSocket({
       url: wsUrl,
-      success: () => {
-        console.log("WebSocket 正在连接...");
-      },
-      fail: (err) => {
-        console.error("WebSocket 连接失败:", err);
-        this.isConnecting = false;
-        this.socketTask = null;
-        this.handleReconnect();
-      }
+      complete: () => {}
     });
 
-    uni.onSocketOpen((res) => {
+    if (!this.socketTask) {
+      console.error("WebSocket connectSocket 创建失败");
+      this.isConnecting = false;
+      this.handleReconnect();
+      return;
+    }
+
+    this.socketTask.onOpen((res) => {
+      if (this.connectionId !== currentConnId) return;
       console.log("WebSocket 连接已打开");
       this.isSocketConnected = true;
       this.isConnecting = false;
@@ -53,23 +64,27 @@ class WebSocketManager {
       this.flushMessageQueue();
     });
 
-    uni.onSocketError((err) => {
+    this.socketTask.onError((err) => {
+      if (this.connectionId !== currentConnId) return;
       console.error("WebSocket 连接错误:", err);
       this.isSocketConnected = false;
       this.isConnecting = false;
+      this._cleanupSocketTask();
       this.handleReconnect();
     });
 
-    uni.onSocketClose(() => {
+    this.socketTask.onClose((res) => {
+      if (this.connectionId !== currentConnId) return;
       console.log("WebSocket 连接已关闭");
       this.isSocketConnected = false;
       this.isConnecting = false;
-      this.socketTask = null;
+      this._cleanupSocketTask();
       this.stopHeartbeat();
       this.handleReconnect();
     });
 
-    uni.onSocketMessage((res) => {
+    this.socketTask.onMessage((res) => {
+      if (this.connectionId !== currentConnId) return;
       console.log("收到 WebSocket 消息:", res.data);
       try {
         const data = JSON.parse(res.data);
@@ -78,6 +93,17 @@ class WebSocketManager {
         console.error("解析 WebSocket 消息失败:", err, "原始数据:", res.data);
       }
     });
+  }
+
+  _cleanupSocketTask() {
+    if (this.socketTask) {
+      try {
+        this.socketTask.close();
+      } catch (e) {
+        // 忽略关闭时的错误
+      }
+      this.socketTask = null;
+    }
   }
 
   sendChatMessage(groupId, content) {
@@ -89,7 +115,7 @@ class WebSocketManager {
   }
 
   sendMessage(message) {
-    if (!this.isSocketConnected) {
+    if (!this.isSocketConnected || !this.socketTask) {
       if (this.messageQueue.length < this.maxQueueSize) {
         this.messageQueue.push(message);
         console.log("WebSocket 未连接，消息已加入队列");
@@ -103,7 +129,7 @@ class WebSocketManager {
     try {
       const messageStr = JSON.stringify(message);
       console.log("发送 WebSocket 消息:", messageStr);
-      uni.sendSocketMessage({
+      this.socketTask.send({
         data: messageStr,
         success: () => {
           console.log("消息发送成功");
@@ -158,9 +184,9 @@ class WebSocketManager {
     if (!data.messageId) return;
 
     const filteredMessages = chatStore.currentMessages.filter(m => !m._isOptimistic);
-    
-    const exists = filteredMessages.some(m => 
-      (m.messageId && m.messageId === data.messageId) || 
+
+    const exists = filteredMessages.some(m =>
+      (m.messageId && m.messageId === data.messageId) ||
       (m.id && m.id === data.messageId)
     );
 
@@ -179,7 +205,7 @@ class WebSocketManager {
       }
 
       filteredMessages.push({
-        id: data.messageId, 
+        id: data.messageId,
         messageId: data.messageId,
         groupId: data.groupId,
         userId: data.userId,
@@ -197,7 +223,7 @@ class WebSocketManager {
   handleUserStatus(data) {
     const chatStore = useChatStore();
     if (chatStore.updateMemberOnlineStatus) {
-        chatStore.updateMemberOnlineStatus(data.groupId, data.userId, data.isOnline);
+      chatStore.updateMemberOnlineStatus(data.groupId, data.userId, data.isOnline);
     }
   }
 
@@ -218,8 +244,8 @@ class WebSocketManager {
   startHeartbeat() {
     this.stopHeartbeat();
     this.heartbeatTimer = setInterval(() => {
-      if (this.isSocketConnected) {
-        uni.sendSocketMessage({
+      if (this.isSocketConnected && this.socketTask) {
+        this.socketTask.send({
           data: JSON.stringify({ type: "ping" }),
           fail: (err) => {
             console.error("心跳发送失败:", err);
@@ -232,27 +258,43 @@ class WebSocketManager {
   }
 
   stopHeartbeat() {
-    if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
+    if (this.heartbeatTimer) {
+      clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer = null;
+    }
   }
 
   handleReconnect() {
     const authStore = useAuthStore();
     if (!authStore.token || this.reconnectAttempts >= this.maxReconnectAttempts) {
       console.log("已达到最大重连次数或无token，停止重连");
+      this.isReconnecting = false;
       return;
     }
+
+    if (this.isReconnecting) return;
+    this.isReconnecting = true;
+
     this.stopReconnect();
     this.reconnectAttempts++;
+
+    this.isConnecting = false;
+    this._cleanupSocketTask();
+
     const delay = this.reconnectDelay * Math.min(this.reconnectAttempts, 5);
     console.log(`第 ${this.reconnectAttempts} 次重连，${delay}ms 后执行`);
+
     this.reconnectTimer = setTimeout(() => {
-      this.socketTask = null;
+      this.isReconnecting = false;
       this.connect();
     }, delay);
   }
 
   stopReconnect() {
-    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
   }
 
   close() {
@@ -262,10 +304,9 @@ class WebSocketManager {
     this.reconnectAttempts = 0;
     this.isSocketConnected = false;
     this.isConnecting = false;
-    if (this.socketTask) {
-      uni.closeSocket();
-      this.socketTask = null;
-    }
+    this.isReconnecting = false;
+    this.connectionId++;
+    this._cleanupSocketTask();
     console.log("WebSocket 连接已断开");
   }
 

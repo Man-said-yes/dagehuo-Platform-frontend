@@ -1,4 +1,6 @@
-const BASE_URL = "http://81.71.119.69:8080/api";
+// const BASE_URL = "http://81.71.119.69:8080/api";
+const BASE_URL = "https://jinejie.uno/api";
+// const BASE_URL = "https://api.zyanghub.cn/api";
 
 const request = (options) => {
   return new Promise((resolve, reject) => {
